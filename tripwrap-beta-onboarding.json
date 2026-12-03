@@ -1,0 +1,315 @@
+{
+  "name": "Tripwrap beta onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "tripwrap-beta",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "5451cba5-92de-4dcc-907f-d675550bd160",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const total = $input.all().length;\nconst f = $('Webhook').first().json.body;\nreturn [{ json: {\n  name: f.name,\n  email: f.email,\n  source: f.source,\n  travel_frequency: f.travel_frequency,\n  number: total,\n  founding: total <= 50\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "ee87e727-de4b-4555-8812-4c77793b46a4",
+      "name": "Prepare data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "513345ad-e745-49e7-9d4f-81ff8fbb3c0d",
+              "leftValue": "={{ $json.founding }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "a255c09a-7cd9-4a83-b9d7-f337229adb31",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Write a short, friendly welcome email (max 80 words) for a new Tripwrap beta tester named {{ $json.name }}. They travel {{ $json.travel_frequency }} and found us via {{ $json.source }}. They are founding member #{{ $json.number }} of 50. Tripwrap turns trips into personal travel stats. Invite them to the private Telegram beta chat. Plain text, no subject line, no emojis, no hype. Sign as \"Ievgen, founder of Tripwrap\"."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1344,
+        -96
+      ],
+      "id": "02e3aee4-e3d8-4d52-98ad-f403cbb42501",
+      "name": "AI welcome"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare data').item.json.email }}",
+        "subject": "=Welcome to Tripwrap, founding member #{{ $('Prepare data').item.json.number }}",
+        "emailType": "text",
+        "message": "={{ $json.output[0].content[0].text }}  \n\nJoin the private beta chat: https://t.me/+YOUR_INVITE_LINK",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        -96
+      ],
+      "id": "0c3e13d4-4966-49fb-939c-8072ebc44d55",
+      "name": "Welcome email"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Prepare data').item.json.email }}",
+        "subject": "=You're on the Tripwrap waitlist",
+        "emailType": "text",
+        "message": "=Hi {{ $('Prepare data').item.json.name }},\n\nThanks for signing up for Tripwrap! All 50 founding member spots in our beta are taken, so you are now on the waitlist. We'll email you as soon as the next wave opens.\n\nBest,\nIevgen, founder of Tripwrap",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1696,
+        96
+      ],
+      "id": "9052fcb6-0e4c-478f-86cc-4c2da76c1d55",
+      "name": "Waitlist email"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New Tripwrap signup #{{ $('Prepare data').item.json.number }}: {{ $('Prepare data').item.json.name }}, travels {{ $('Prepare data').item.json.travel_frequency }}, via {{ $('Prepare data').item.json.source }}. Founding member: {{ $('Prepare data').item.json.founding }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1920,
+        0
+      ],
+      "id": "5b674dc9-e992-4651-9571-74c9e433a6b0",
+      "name": "Notify founder"
+    },
+    {
+      "parameters": {
+        "content": "## Tripwrap beta onboarding\nSignup → Supabase → founding member check (first 50) → AI personal welcome → email + Telegram beta invite → founder alert in Telegram",
+        "height": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        976,
+        -288
+      ],
+      "id": "ef4142c2-38d9-4a35-8c08-1bad12728b7f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "tableId": "beta_users",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "=name",
+              "fieldValue": "={{ $json.body.name }}"
+            },
+            {
+              "fieldId": "=email",
+              "fieldValue": "={{ $json.body.email }}"
+            },
+            {
+              "fieldId": "=source",
+              "fieldValue": "={{ $json.body.source }}"
+            },
+            {
+              "fieldId": "=travel_frequency",
+              "fieldValue": "={{ $json.body.travel_frequency }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "8329ce74-28d3-469c-902c-b44aada93000",
+      "name": "Save signup"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "beta_users",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "3784472b-1637-4b75-9b2c-9ce3e74d811a",
+      "name": "Count members"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Save signup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare data": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI welcome",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Waitlist email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI welcome": {
+      "main": [
+        [
+          {
+            "node": "Welcome email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Welcome email": {
+      "main": [
+        [
+          {
+            "node": "Notify founder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Waitlist email": {
+      "main": [
+        [
+          {
+            "node": "Notify founder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save signup": {
+      "main": [
+        [
+          {
+            "node": "Count members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count members": {
+      "main": [
+        [
+          {
+            "node": "Prepare data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
