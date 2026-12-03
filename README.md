@@ -2,7 +2,7 @@
 
 An n8n workflow that onboards beta testers for **Tripwrap**, a product that turns your trips into personal travel stats. It takes a signup from the landing page, stores it, decides whether the person gets one of 50 founding-member spots, writes a personal AI welcome email and alerts the founder in Telegram. No manual work per signup.
 
-![Workflow](workflow.png)
+![Workflow](Workflow.png)
 
 ## What it does
 
